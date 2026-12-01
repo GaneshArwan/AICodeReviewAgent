@@ -1,74 +1,71 @@
 # AI Code Review Agent
 
-> An autonomous code review platform that analyzes GitHub pull requests using LangGraph.js and large language models.
+Reviews GitHub pull requests with a LangGraph.js workflow and the LLM provider of your choice.
 
-[![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)](https://nextjs.org/)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-## Live Demo
+## Live demo
 
-Live Deployment: [ai-code-review-agent-sigma.vercel.app](https://ai-code-review-agent-sigma.vercel.app/)
+Live deployment: [ai-code-review-agent-sigma.vercel.app](https://ai-code-review-agent-sigma.vercel.app/)
 
-![Live Demo](docs/media/demo.gif)
+![Walkthrough of the dashboard and the LLM provider selector](docs/media/demo.gif)
 
-[Watch full MP4 walkthrough](docs/media/demo.mp4)
+[Watch the MP4 walkthrough](docs/media/demo.mp4)
 
 ## Screenshots
 
-| Dashboard | Provider Configuration |
+| Dashboard | LLM provider selector |
 | :---: | :---: |
-| ![Dashboard](docs/media/screenshot-desktop.png) | ![Provider Configuration](docs/media/screenshot-interactive.png) |
+| ![Dashboard with the repository scan form](docs/media/screenshot-desktop.png) | ![Provider dropdown listing OpenAI, Anthropic, Google Gemini, and Local API](docs/media/screenshot-interactive.png) |
 
-## Why This Exists
+## Why this exists
 
-Manual code reviews are time-consuming, prone to human error, and often miss subtle security vulnerabilities when diffs become too large. This agent automates the initial review pass by breaking down massive pull requests into manageable chunks, performing targeted security audits, and delivering inline, actionable feedback. This allows human reviewers to focus on high-level architecture rather than catching typos or standard security flaws.
+Manual code review takes time and misses subtle security problems once a diff gets large. This agent runs the first review pass. It splits large pull requests into chunks, audits them for security issues, and returns inline feedback, so human reviewers can spend their time on architecture instead of typos and common security flaws.
 
-## Quick Start
-
-Get the agent running locally in under a minute:
+## Quick start
 
 ```bash
-git clone https://github.com/yourusername/ai-code-review-agent.git
-cd ai-code-review-agent
+git clone https://github.com/GaneshArwan/AICodeReviewAgent.git
+cd AICodeReviewAgent
 npm install
 cp .env.example .env
 ```
 
-Open `.env` and fill in your GitHub OAuth and LLM provider credentials.
+Open `.env` and fill in your GitHub OAuth and LLM provider credentials, then start the dev server:
 
 ```bash
 npm run dev
 ```
 
-The dashboard will be available at [http://localhost:3000](http://localhost:3000).
+The dashboard runs at [http://localhost:3000](http://localhost:3000).
 
-## Installation
+## Prerequisites
 
-**Prerequisites**:
-- Node.js 18+
-- npm 9+
-- A [GitHub OAuth Application](https://github.com/settings/developers) (for authentication)
-- An OpenAI API Key (or alternative LLM provider key supported by LangChain)
+- Node.js 20.9 or later (required by Next.js 16)
+- npm 9 or later
+- A [GitHub OAuth application](https://github.com/settings/developers) for authentication
+- An OpenAI API key, or a key for another provider supported by LangChain
 
 ## Configuration
 
-To enable user authentication and allow the agent to fetch pull requests, you must configure a GitHub OAuth app:
+Authentication and pull request access need a GitHub OAuth app:
 
 1. Go to **GitHub Settings** -> **Developer settings** -> **OAuth Apps** -> **New OAuth App**.
 2. Set the **Homepage URL** to `http://localhost:3000`.
 3. Set the **Authorization callback URL** to `http://localhost:3000/api/auth/callback/github`.
-4. Copy the generated **Client ID** and **Client Secret** into your `.env` file.
+4. Copy the **Client ID** and **Client Secret** into `.env`.
 
-| Environment Variable | Description |
-|----------------------|-------------|
-| `GITHUB_ID`          | Your GitHub OAuth App Client ID |
-| `GITHUB_SECRET`      | Your GitHub OAuth App Client Secret |
-| `NEXTAUTH_URL`       | The canonical URL of your site (e.g., `http://localhost:3000`) |
-| `NEXTAUTH_SECRET`    | A random string used to hash tokens and sign cookies |
+| Variable | Description |
+| :--- | :--- |
+| `GITHUB_ID` | GitHub OAuth app client ID |
+| `GITHUB_SECRET` | GitHub OAuth app client secret |
+| `NEXTAUTH_URL` | Canonical URL of the site, for example `http://localhost:3000` |
+| `NEXTAUTH_SECRET` | Random string used to hash tokens and sign cookies |
 
-## Architecture Workflow
+## Architecture
 
-The reviewing workflow is orchestrated using **LangGraph.js**, moving structured state through four dedicated steps (nodes):
+LangGraph.js runs the review as four nodes that pass structured state to each other:
 
 ```mermaid
 graph TD
@@ -82,10 +79,10 @@ graph TD
     G --> H[End: Output Final Review]
 ```
 
-1. **`fetch_pr`**: Retrieves metadata and raw diffs from the GitHub REST API.
-2. **`analyze_chunks`**: Splits complex diffs into manageable file chunks and processes them in parallel to respect context limits.
-3. **`security_check`**: A targeted analysis pass for identifying security vulnerabilities (e.g., hardcoded secrets, injection flaws).
-4. **`synthesize`**: Aggregates all findings, resolves conflicting recommendations, and outputs a final verdict (`Approve`, `Request Changes`, or `Comment`).
+1. `fetch_pr` retrieves pull request metadata and the raw diff from the GitHub REST API.
+2. `analyze_chunks` splits large diffs into file chunks and processes them in parallel to stay within context limits.
+3. `security_check` runs a separate pass for security problems such as hardcoded secrets and injection flaws.
+4. `synthesize` merges all findings, resolves conflicting recommendations, and returns a verdict: `Approve`, `Request Changes`, or `Comment`.
 
 ## License
 
