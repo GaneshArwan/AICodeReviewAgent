@@ -16,12 +16,25 @@ export function RepoSelector({ onSelectRepo }: RepoSelectorProps) {
   const handleSelect = () => {
     const cleanInput = repoInput.trim();
     
-    // Handle full GitHub URLs
-    if (cleanInput.includes("github.com/")) {
-      const urlParts = cleanInput.split("github.com/")[1].split("/");
-      if (urlParts.length >= 2) {
-        onSelectRepo(urlParts[0], urlParts[1]);
-        return;
+    // Handle full GitHub URLs with strict hostname validation
+    const urlCandidate = /^(https?:)?\/\//i.test(cleanInput)
+      ? cleanInput.replace(/^\/\//, "https://")
+      : /^(www\.)?github\.com\//i.test(cleanInput)
+        ? `https://${cleanInput}`
+        : null;
+
+    if (urlCandidate) {
+      try {
+        const parsed = new URL(urlCandidate);
+        if (parsed.hostname === "github.com" || parsed.hostname === "www.github.com") {
+          const urlParts = parsed.pathname.split("/").filter(Boolean);
+          if (urlParts.length >= 2) {
+            onSelectRepo(urlParts[0], urlParts[1].replace(/\.git$/i, ""));
+            return;
+          }
+        }
+      } catch {
+        // Fall through to owner/repo validation
       }
     }
 
